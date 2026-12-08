@@ -1,0 +1,151 @@
+{
+  "name": "claude-login-profiles",
+  "displayName": "Claude Code Account Switcher by Aniket",
+  "description": "Switch multiple Claude Code accounts, keep saved logins, resume chats, and continue conversations across accounts from VS Code.",
+  "version": "0.2.1",
+  "publisher": "ani-local",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeProfiles.switch",
+        "title": "Claude Accounts: Switch Panel Profile"
+      },
+      {
+        "command": "claudeProfiles.terminal",
+        "title": "Claude Accounts: Open Terminal with Profile"
+      },
+      {
+        "command": "claudeProfiles.add",
+        "title": "Claude Accounts: Add Account"
+      },
+      {
+        "command": "claudeProfiles.reload",
+        "title": "Claude Accounts: Reload Window (Fallback)"
+      },
+      {
+        "command": "claudeProfiles.import",
+        "title": "Claude Accounts: Use Existing Login Folder (Advanced)"
+      },
+      {
+        "command": "claudeProfiles.remove",
+        "title": "Claude Accounts: Remove Profile from List"
+      },
+      {
+        "command": "claudeProfiles.manage",
+        "title": "Claude Accounts: Manage Accounts"
+      },
+      {
+        "command": "claudeProfiles.reconnect",
+        "title": "Claude Accounts: Reconnect Account"
+      },
+      {
+        "command": "claudeProfiles.health",
+        "title": "Claude Accounts: Refresh Login Status"
+      },
+      {
+        "command": "claudeProfiles.previous",
+        "title": "Claude Accounts: Switch to Previous Account"
+      },
+      {
+        "command": "claudeProfiles.continue",
+        "title": "Claude Accounts: Continue Chat with Another Account"
+      },
+      {
+        "command": "claudeProfiles.usage",
+        "title": "Claude Accounts: Show Usage"
+      }
+    ],
+    "configuration": {
+      "title": "Claude Login Profiles",
+      "properties": {
+        "claudeProfiles.executablePath": {
+          "type": "string",
+          "default": "claude",
+          "scope": "machine",
+          "description": "Claude Code CLI executable name or absolute path. Used for profile terminals."
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "claudeProfiles.previous",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a",
+        "when": "!inQuickOpen"
+      }
+    ]
+  },
+  "scripts": {
+    "compile": "tsc -p . && node scripts/build.cjs",
+    "vscode:prepublish": "npm run compile",
+    "test": "npm run compile && node --test test/*.test.cjs",
+    "package": "vsce package --no-dependencies --githubBranch main"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.95.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild-wasm": "0.28.2",
+    "playwright-core": "1.65.2",
+    "typescript": "^5.7.0"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.336"
+  },
+  "author": {
+    "name": "Aniket Kumar",
+    "url": "https://github.com/anisirji"
+  },
+  "icon": "assets/icon.png",
+  "preview": true,
+  "keywords": [
+    "claude",
+    "claude code",
+    "account switcher",
+    "multiple accounts",
+    "multi-account",
+    "account manager",
+    "profiles",
+    "login",
+    "saved logins",
+    "chat history",
+    "resume chat",
+    "session manager",
+    "anthropic"
+  ],
+  "galleryBanner": {
+    "color": "#251e1b",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/anisirji/claude-login-profiles.git"
+  },
+  "homepage": "https://github.com/anisirji/claude-login-profiles#readme",
+  "bugs": {
+    "url": "https://github.com/anisirji/claude-login-profiles/issues"
+  },
+  "qna": "https://github.com/anisirji/claude-login-profiles/issues"
+}

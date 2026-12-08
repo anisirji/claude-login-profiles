@@ -1,0 +1,25 @@
+name: Bug report
+description: Report a problem with account switching or saved conversations.
+body:
+  - type: markdown
+    attributes:
+      value: Please redact emails and private paths. Never attach tokens, credential files, or private transcripts.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Versions
+      description: OS, VS Code, official Claude Code extension, standalone Claude CLI, and this extension.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true

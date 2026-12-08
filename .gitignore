@@ -1,0 +1,7 @@
+node_modules/
+out/
+*.vsix
+.host-test/
+.DS_Store
+.env
+.env.*
