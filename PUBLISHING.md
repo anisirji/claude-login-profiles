@@ -6,14 +6,14 @@ The extension is published on the Marketplace as `anisirji.claude-login-profiles
 
 1. `publisher` in `package.json` is set to `anisirji`. Make sure this exactly matches the Marketplace publisher ID you register (the earlier `ani-local` identity belonged to the local development installation).
 2. Run `npm test` and `npm run package`.
-3. Open the Marketplace publisher-management page and upload `claude-login-profiles-0.2.2.vsix` as a VS Code extension.
+3. Open the Marketplace publisher-management page and upload the newest `claude-login-profiles-<version>.vsix` as a VS Code extension.
 4. Check the generated listing's icon, description, screenshots, links, Preview status, and release notes. Keep the independent-project disclosure visible.
 
 The existing extension ID is `<publisher>.claude-login-profiles`. Changing the publisher creates a different extension identity in VS Code, including separate extension state. Existing Claude login directories remain on disk and can be restored with Use Existing Login Folder (Advanced). Keep the old local installation until the published identity is set up.
 
 ## Search metadata
 
-The display name includes the product, purpose, and author: Claude Code Account Switcher by Aniket. The short description names account switching, saved logins, conversation resume, and cross-account continuation. Thirteen relevant tags cover Claude Code, multiple accounts, profiles, login, and session management. There are no claims about rankings, official endorsement, automatic quota switching, or measured productivity gains.
+The display name includes the product, purpose, and author: Claude Code Account Switcher by Aniket. The short description names account switching, saved logins, conversation resume, and cross-account continuation. Thirteen relevant tags cover Claude Code, multiple accounts, profiles, login, and session management. There are no claims about rankings, official endorsement, or measured productivity gains. Auto switch is described as switching accounts when a usage limit is reached, never as bypassing limits.
 
 ## Future automated publishing
 
