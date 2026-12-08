@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <rect width="256" height="256" rx="56" fill="#251e1b"/>
+  <!-- account 1 -->
+  <circle cx="82" cy="78" r="24" fill="#f6ecdc"/>
+  <path d="M42 150 a40 40 0 0 1 80 0 Z" fill="#f6ecdc"/>
+  <!-- account 2 -->
+  <circle cx="174" cy="78" r="24" fill="#e8704a"/>
+  <path d="M134 150 a40 40 0 0 1 80 0 Z" fill="#e8704a"/>
+  <!-- switch arrows -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="14">
+    <path d="M52 182 H196 M170 160 L196 182 L170 204" stroke="#f6ecdc"/>
+    <path d="M204 224 H60 M86 202 L60 224 L86 246" stroke="#e8704a" transform="translate(0 -4)"/>
+  </g>
+</svg>
