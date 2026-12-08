@@ -1,17 +1,22 @@
 import * as vscode from 'vscode';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import { promises as fs, constants } from 'node:fs';
+import { promises as fs, watch, FSWatcher } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { signIn } from './login';
+import { findExecutable } from './executables';
+import { activateCodex } from './codex-panel';
 import { accountStatus, AccountStatus, healthLabel } from './accounts';
-import { listSessions, continueSession, SessionInfo } from './sessions';
+import { listSessions, continueSession, resumeAfterLimit, SessionInfo } from './sessions';
+import { claudeLimit, formatReset, LimitInfo, nextAvailable, readTail } from './limits';
+import { confirmSwitch } from './auto-switch';
 import { Profile, EnvEntry, validateName, withProfileEnvironment, configuredDirectory,
   configuredOverride, profileOverride, credentialOverrides, supportsLiveRefresh } from './profiles';
 
 const stateKey = 'profiles.v1';
 const previousKey = 'previousProfileId.v1';
+const limitsKey = 'limits.v1';
 type MenuItem = vscode.QuickPickItem & { profile?: Profile; action?: string };
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -32,6 +37,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await save(read().map(profile => ({ ...profile, configDirOverride: profileOverride(profile, home) })));
   }
 
+  const limits = () => Object.fromEntries(Object.entries(context.globalState.get<Record<string, LimitInfo>>(limitsKey, {}))
+    .filter(([, info]) => info.until > Date.now()));
+  const limitNote = (profile?: Profile) => {
+    const info = profile && limits()[profile.id];
+    return info ? `Hit its ${info.label} · resets ${formatReset(info.until)}` : undefined;
+  };
   const accounts = new Map<string, AccountStatus>();
   const probes = new Map<string, Promise<AccountStatus>>();
   const tabOwners = new WeakMap<vscode.Tab, { profileId: string; sessionId?: string }>();
@@ -45,8 +56,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const report = profile ? accounts.get(profile.id) : undefined;
     const needsLogin = report && ['signed-out', 'expired'].includes(report.health);
     status.command = switching ? undefined : 'claudeProfiles.switch';
-    status.text = `${switching ? '$(sync~spin)' : needsLogin ? '$(warning)' : '$(account)'} Claude: ${profile?.name ?? 'Custom'} $(chevron-down)`;
-    status.tooltip = [profile?.email ?? 'Account identity has not been checked yet', healthLabel(report),
+    status.text = `${switching ? '$(sync~spin)' : needsLogin ? '$(warning)' : limitNote(profile) ? '$(clock)' : '$(account)'} Claude: ${profile?.name ?? 'Custom'} $(chevron-down)`;
+    status.tooltip = [profile?.email ?? 'Account identity has not been checked yet', limitNote(profile) ?? healthLabel(report),
       'Selected account for new or resumed chats. Earlier open chats keep their accounts.',
       'Click to switch, add, or manage accounts.'].join('\n');
     status.accessibilityInformation = { label: `Claude account ${profile?.name ?? 'Custom'}, ${healthLabel(report)}. Switch or manage accounts.` };
@@ -67,20 +78,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const resolveExecutable = async (): Promise<string> => {
     const executable = vscode.workspace.getConfiguration('claudeProfiles').get<string>('executablePath', 'claude');
-    const folders = [...(process.env.PATH ?? '').split(path.delimiter), path.join(home, '.local', 'bin'), '/usr/local/bin', '/opt/homebrew/bin'];
-    const suffixes = process.platform === 'win32' && !path.extname(executable)
-      ? ['', ...(process.env.PATHEXT ?? '.EXE;.CMD;.BAT').split(';')] : [''];
-    const bases = path.isAbsolute(executable) ? [executable] : folders.filter(Boolean).map(folder => path.join(folder, executable));
-    for (const base of bases) {
-      for (const suffix of suffixes) {
-        try {
-          const candidate = base + suffix;
-          if (!(await fs.stat(candidate)).isFile()) { continue; }
-          await fs.access(candidate, constants.X_OK);
-          return candidate;
-        } catch { /* Check the next installation location. */ }
-      }
-    }
+    const found = await findExecutable(executable, home);
+    if (found) { return found; }
     throw new Error('Claude Code CLI was not found. Install it or set Claude Profiles: Executable Path.');
   };
 
@@ -114,7 +113,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
   const profileItems = (profiles: Profile[]): MenuItem[] => profiles.map(profile => ({
     label: profile.name, profile,
-    description: `${profile.id === selected()?.id ? 'Selected · ' : ''}${healthLabel(accounts.get(profile.id))}`,
+    description: `${profile.id === selected()?.id ? 'Selected · ' : ''}${limitNote(profile) ?? healthLabel(accounts.get(profile.id))}`,
     detail: profile.email ?? 'Account email unavailable'
   }));
   const pickProfile = async (title: string, profiles = read(), placeHolder?: string) => {
@@ -189,7 +188,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (isClaudeTab(tab) && tab) { tabOwners.set(tab, { profileId: profile.id, sessionId: session?.id }); }
     if (session) { await remember(profile, session); }
   };
-  const usePanel = async (profile: Profile, requestedSession?: SessionInfo) => {
+  const usePanel = async (profile: Profile, requestedSession?: SessionInfo, prompt?: string) => {
     if (switching) { return; }
     const official = vscode.extensions.getExtension('anthropic.claude-code');
     if (!official) { throw new Error('Install the official Claude Code extension to switch panel accounts.'); }
@@ -205,15 +204,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       await config().update('environmentVariables', withProfileEnvironment(environment(), profileOverride(profile, home)), vscode.ConfigurationTarget.Global);
       if (previous && previous.id !== profile.id) { await context.globalState.update(previousKey, previous.id); }
       refresh();
-      const sessions = requestedSession ? [] : await history(profile).catch(() => []);
+      const fresh = requestedSession !== undefined || prompt !== undefined;
+      const sessions = fresh ? [] : await history(profile).catch(() => []);
       const saved = read().find(item => item.id === profile.id)?.lastSession;
       const remembered = sessions.find(session => session.id === saved?.id);
       const latest = sessions[0];
-      const session = requestedSession || (remembered && (saved?.seenAt ?? 0) >= (latest?.modified ?? 0) ? remembered : latest);
+      const session = fresh ? requestedSession : (remembered && (saved?.seenAt ?? 0) >= (latest?.modified ?? 0) ? remembered : latest);
       if (supportsLiveRefresh(official.packageJSON.version ?? '')) {
         await delay(1250);
         try {
-          await openClaude(profile, session);
+          await openClaude(profile, session, prompt);
           vscode.window.setStatusBarMessage(`${session ? 'Resumed' : 'Opened'} Claude chat: ${profile.name}. Earlier open chats keep their accounts.`, 5000);
           return;
         } catch {
@@ -395,8 +395,63 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     } else if (choice?.action) { await vscode.commands.executeCommand(choice.action); }
   });
 
+  // Auto switch: watch the selected account's saved chats for a usage-limit entry.
+  const watchStarted = Date.now();
+  const handled = new Set<string>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  let watcher: FSWatcher | undefined;
+  const onLimit = async (profile: Profile, sessionId: string, cwd: string | undefined, info: LimitInfo) => {
+    await context.globalState.update(limitsKey, { ...limits(), [profile.id]: info });
+    refresh();
+    if (switching || profile.id !== selected()?.id) { return; }
+    const target = nextAvailable(read(), profile.id, item => accounts.get(item.id), limits());
+    const title = `${profile.name} hit its ${info.label} (resets ${formatReset(info.until)}).`;
+    if (!target) {
+      void vscode.window.showWarningMessage(`${title} Every other Claude account is also at its limit or signed out.`);
+      return;
+    }
+    if (!await confirmSwitch(title, profile.name, target.name) || !await ensureLogin(target)) { return; }
+    const known = (await history(profile).catch(() => [])).find(session => session.id === sessionId);
+    const source: SessionInfo = known ?? { id: sessionId, title: 'Continued conversation', cwd: cwd || currentFolder(), modified: Date.now() };
+    const copy = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification,
+      title: `Moving this chat to ${target.name}` }, () => resumeAfterLimit(profileOverride(profile, home), source, target.directory));
+    await usePanel(target, copy.id ? { id: copy.id, title: copy.title, cwd: copy.cwd, modified: Date.now() } : undefined, copy.prompt);
+    vscode.window.setStatusBarMessage(`${profile.name} hit its limit. Continued on ${target.name}: press Enter to resend your message.`, 8000);
+  };
+  const inspect = async (profile: Profile, file: string) => {
+    for (const entry of (await readTail(file).catch(() => [])).slice(-8) as Record<string, any>[]) {
+      const info = claudeLimit(entry);
+      if (!info || handled.has(info.key)) { continue; }
+      handled.add(info.key);
+      if (Date.parse(entry.timestamp) >= watchStarted - 5000) {
+        await onLimit(profile, path.basename(file, '.jsonl'), typeof entry.cwd === 'string' ? entry.cwd : undefined, info)
+          .catch(error => vscode.window.showErrorMessage(`Claude Accounts: ${error instanceof Error ? error.message : String(error)}`));
+      }
+    }
+  };
+  const watchLimits = () => {
+    watcher?.close();
+    watcher = undefined;
+    const profile = selected();
+    if (!profile) { return; }
+    const root = path.join(profile.directory, 'projects');
+    try {
+      watcher = watch(root, { recursive: true }, (_event, name) => {
+        // Main chats only: <project>/<session>.jsonl, not subagent transcripts.
+        if (!name || !String(name).endsWith('.jsonl') || String(name).split(/[\\/]/).length !== 2) { return; }
+        const file = path.join(root, String(name));
+        clearTimeout(timers.get(file));
+        timers.set(file, setTimeout(() => { timers.delete(file); void inspect(profile, file); }, 400));
+      });
+      watcher.on('error', () => { watcher?.close(); watcher = undefined; });
+    } catch { /* No chats saved yet for this account. */ }
+  };
+  watchLimits();
+  context.subscriptions.push({ dispose: () => { watcher?.close(); timers.forEach(clearTimeout); } });
+
   context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(event => {
     if (event.affectsConfiguration('claudeCode.environmentVariables')) {
+      watchLimits();
       refresh();
       const profile = selected();
       if (profile) { void probe(profile).catch(() => {}); }
@@ -411,4 +466,5 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   context.subscriptions.push({ dispose: () => clearInterval(interval) });
   const initial = selected();
   if (initial) { void probe(initial).catch(() => {}); }
+  await activateCodex(context);
 }

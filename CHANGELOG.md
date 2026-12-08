@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 — 2026-12-08
+
+- Auto switch: when a Claude account hits its 5-hour or weekly limit, continue the chat on the next available account with the failed message ready to resend.
+- Codex accounts switch early, once 95% of a usage window is used (configurable).
+- The limit prompt offers "Switch automatically from now on", ticked by default; the `claudeProfiles.autoSwitch` setting chooses off, ask, or auto.
+- Limited accounts show their reset time in the status bar and account list.
+
+## 0.3.0 — 2026-12-08
+
+- Add Codex account switching: a Codex status bar item, add, reconnect, rename, reorder, remove, and per-account Codex terminals.
+- Existing Claude and Codex logins become the Default account automatically, with no new sign-in.
+- New Codex accounts copy `config.toml` and `AGENTS.md`, but never credentials.
+
 ## 0.2.2 — 2026-12-08
 
 - New icon showing two accounts with a switch arrow.

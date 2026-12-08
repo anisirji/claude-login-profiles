@@ -76,9 +76,30 @@ Choose **Continue Chat with Another Account** from the menu. If the active chat 
 
 Let Claude finish its current reply first. Running tasks, subagents, and older rewind checkpoints stay with the source chat, and workspace files stay where they are. Local transcripts up to 100 MB are supported.
 
+## Auto switch when a limit is hit
+
+When the selected account runs out, the extension offers to move you to the next available account in your list. It skips accounts that are signed out or still waiting for their own reset.
+
+- **Claude:** when Claude reports "You've hit your 5-hour limit" or "weekly limit", the chat is copied to the next account up to just before the message that failed. That message is placed back in the input box, so press Enter to resend it.
+- **Codex:** Codex saves how much of each usage window you have used. Once it reaches 95% (`claudeProfiles.codexSwitchAtPercent`), the extension switches the Codex account before the limit stops your work, then asks to reload the window.
+- The prompt has **Switch automatically from now on** ticked by default. Keep it ticked to stop being asked, or untick it to be asked each time.
+- Choose `off`, `ask` (the default), or `auto` with the `claudeProfiles.autoSwitch` setting.
+- An account at its limit shows a clock icon and its reset time in the status bar and in the account list.
+
+## Codex accounts
+
+The same switcher works for OpenAI Codex. A second status bar item, **Codex: <account>**, appears when the Codex extension or CLI is installed.
+
+- Your existing Codex login becomes **Default** automatically. Installing never asks you to sign in again, and the same is true for an existing Claude login.
+- **Add Codex Account** creates a separate Codex home under `~/.codex-profiles/<unique-id>/`, copies your `config.toml` and `AGENTS.md` (never credentials), and runs `codex login` in your browser.
+- Switching points the Codex panel's `chatgpt.cliExecutable` setting at a small launcher in that account's folder. The launcher sets `CODEX_HOME` and runs the Codex extension's own bundled CLI. Switching back to Default restores your previous setting.
+- The Codex panel starts its CLI once per window, so a Codex switch asks to reload the window.
+- **Codex Accounts: Open Terminal with Account** runs `codex` with that account in a terminal.
+- Each account's Codex chat history stays in its own folder. Continuing a chat across Codex accounts is not supported yet.
+
 ## Privacy
 
-There is no developer-run backend, analytics, or telemetry. Names, folder paths, the last email each account reported, and recent-chat details are kept in local VS Code extension state. The extension does not read credential files, export tokens, or copy credentials between accounts. Claude's own network activity and privacy policy still apply. Continuing a chat copies that transcript into the destination account's local folder, so choose the destination carefully for private conversations. Read the full [privacy details](https://github.com/anisirji/claude-login-profiles/blob/main/PRIVACY.md).
+There is no developer-run backend, analytics, or telemetry. Names, folder paths, the last email each account reported, and recent-chat details are kept in local VS Code extension state. For Codex, it reads only the email claim of the locally stored sign-in to label accounts. It does not read Claude credential files, export tokens, or copy credentials between accounts. Claude's own network activity and privacy policy still apply. Continuing a chat copies that transcript into the destination account's local folder, so choose the destination carefully for private conversations. Read the full [privacy details](https://github.com/anisirji/claude-login-profiles/blob/main/PRIVACY.md).
 
 ## Requirements and limits
 

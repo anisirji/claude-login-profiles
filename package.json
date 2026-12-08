@@ -1,8 +1,8 @@
 {
   "name": "claude-login-profiles",
   "displayName": "Claude Code Account Switcher by Aniket",
-  "description": "Switch between multiple Claude Code accounts in VS Code, keep saved logins, resume recent chats, and continue a conversation under another account.",
-  "version": "0.2.2",
+  "description": "Switch between multiple Claude Code and Codex accounts in VS Code, keep saved logins, resume recent chats, and continue a conversation under another account.",
+  "version": "0.4.0",
   "publisher": "anisirji",
   "license": "MIT",
   "engines": {
@@ -75,6 +75,34 @@
       {
         "command": "claudeProfiles.usage",
         "title": "Claude Accounts: Show Usage"
+      },
+      {
+        "command": "codexProfiles.switch",
+        "title": "Codex Accounts: Switch Panel Account"
+      },
+      {
+        "command": "codexProfiles.add",
+        "title": "Codex Accounts: Add Account"
+      },
+      {
+        "command": "codexProfiles.import",
+        "title": "Codex Accounts: Use Existing Codex Home Folder (Advanced)"
+      },
+      {
+        "command": "codexProfiles.manage",
+        "title": "Codex Accounts: Manage Accounts"
+      },
+      {
+        "command": "codexProfiles.reconnect",
+        "title": "Codex Accounts: Reconnect Account"
+      },
+      {
+        "command": "codexProfiles.terminal",
+        "title": "Codex Accounts: Open Terminal with Account"
+      },
+      {
+        "command": "codexProfiles.health",
+        "title": "Codex Accounts: Refresh Login Status"
       }
     ],
     "configuration": {
@@ -85,6 +113,36 @@
           "default": "claude",
           "scope": "machine",
           "description": "Claude Code CLI executable name or absolute path. Used for profile terminals."
+        },
+        "claudeProfiles.codexExecutablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional Codex CLI executable name or absolute path. By default the Codex extension's bundled CLI is used, then `codex` on PATH."
+        },
+        "claudeProfiles.autoSwitch": {
+          "type": "string",
+          "enum": [
+            "off",
+            "ask",
+            "auto"
+          ],
+          "default": "ask",
+          "scope": "machine",
+          "enumDescriptions": [
+            "Only show the limit in the status bar.",
+            "Ask before switching. The prompt offers to switch automatically from now on.",
+            "Switch to the next available account without asking."
+          ],
+          "description": "What to do when the selected Claude or Codex account reaches its usage limit."
+        },
+        "claudeProfiles.codexSwitchAtPercent": {
+          "type": "number",
+          "default": 95,
+          "minimum": 50,
+          "maximum": 100,
+          "scope": "machine",
+          "description": "Switch Codex accounts once the current account has used this percentage of a usage window."
         }
       }
     },
@@ -133,7 +191,10 @@
     "chat history",
     "resume chat",
     "session manager",
-    "anthropic"
+    "anthropic",
+    "codex",
+    "openai",
+    "chatgpt"
   ],
   "galleryBanner": {
     "color": "#251e1b",
