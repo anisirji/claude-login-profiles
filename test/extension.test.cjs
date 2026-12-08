@@ -20,6 +20,8 @@ test('account menu resumes chats, toggles accounts, reconnects Default, and mana
  const commands=new Map(),executed=[],terminals=[],errors=[],loginCalls=[];
  const picks=[],inputs=[];let lastItems=[];let cancelLogin=false;let officialVersion='2.1.286';let failOpen=false;
  const reports=new Map();
+ // Hermetic: an inherited CLAUDE_CONFIG_DIR (e.g. when run inside Claude Code) is honored by the extension and would change the selected account.
+ const inheritedConfigDir=process.env.CLAUDE_CONFIG_DIR;delete process.env.CLAUDE_CONFIG_DIR;
  class TabInputWebview{constructor(){this.viewType='claudeVSCodePanel';}}
  const tabGroup={activeTab:undefined,tabs:[]};
  const status={show(){},dispose(){}};
@@ -91,6 +93,7 @@ test('account menu resumes chats, toggles accounts, reconnects Default, and mana
   officialVersion='2.1.286';failOpen=true;await call('switch','default');assert.equal(executed.at(-1).name,'workbench.action.reloadWindow');
   assert.deepEqual(errors,[]);
  }finally{
+  if(inheritedConfigDir!==undefined)process.env.CLAUDE_CONFIG_DIR=inheritedConfigDir;
   for(const disposable of context.subscriptions)disposable.dispose();
   accountModule.accountStatus=originals.accountStatus;sessionModule.listSessions=originals.listSessions;sessionModule.continueSession=originals.continueSession;loginModule.signIn=originals.signIn;
   await fs.rm(root,{recursive:true,force:true});

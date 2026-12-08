@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 exports.run = async () => {
-  const extension = vscode.extensions.getExtension('ani-local.claude-login-profiles');
+  const extension = vscode.extensions.getExtension('anisirji.claude-login-profiles');
   assert.ok(extension, 'Development extension is registered');
   // Verify startup activation without invoking any of the extension's commands.
   const deadline = Date.now() + 20000;

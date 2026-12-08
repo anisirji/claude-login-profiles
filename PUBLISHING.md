@@ -4,7 +4,7 @@ The listing assets and metadata are prepared. Register a publisher at https://ma
 
 ## First release
 
-1. Set `publisher` in `package.json` to the exact registered Marketplace publisher ID. The current `ani-local` identity belongs to the local development installation and must be registered if you intend to publish with that ID.
+1. `publisher` in `package.json` is set to `anisirji`. Make sure this exactly matches the Marketplace publisher ID you register (the earlier `ani-local` identity belonged to the local development installation).
 2. Run `npm test` and `npm run package`.
 3. Open the Marketplace publisher-management page and upload `claude-login-profiles-0.2.1.vsix` as a VS Code extension.
 4. Check the generated listing's icon, description, screenshots, links, Preview status, and release notes. Keep the independent-project disclosure visible.

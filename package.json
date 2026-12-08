@@ -3,7 +3,7 @@
   "displayName": "Claude Code Account Switcher by Aniket",
   "description": "Switch multiple Claude Code accounts, keep saved logins, resume chats, and continue conversations across accounts from VS Code.",
   "version": "0.2.1",
-  "publisher": "ani-local",
+  "publisher": "anisirji",
   "license": "MIT",
   "engines": {
     "vscode": "^1.95.0"
