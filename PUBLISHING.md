@@ -1,12 +1,12 @@
 # Publishing this extension
 
-The listing assets and metadata are prepared. Register a publisher at https://marketplace.visualstudio.com/manage, using a Microsoft account you control.
+The extension is published on the Marketplace as `anisirji.claude-login-profiles`. The steps below are kept for reference and for publishing new versions. Register a publisher at https://marketplace.visualstudio.com/manage, using a Microsoft account you control.
 
 ## First release
 
 1. `publisher` in `package.json` is set to `anisirji`. Make sure this exactly matches the Marketplace publisher ID you register (the earlier `ani-local` identity belonged to the local development installation).
 2. Run `npm test` and `npm run package`.
-3. Open the Marketplace publisher-management page and upload `claude-login-profiles-0.2.1.vsix` as a VS Code extension.
+3. Open the Marketplace publisher-management page and upload `claude-login-profiles-0.2.2.vsix` as a VS Code extension.
 4. Check the generated listing's icon, description, screenshots, links, Preview status, and release notes. Keep the independent-project disclosure visible.
 
 The existing extension ID is `<publisher>.claude-login-profiles`. Changing the publisher creates a different extension identity in VS Code, including separate extension state. Existing Claude login directories remain on disk and can be restored with Use Existing Login Folder (Advanced). Keep the old local installation until the published identity is set up.

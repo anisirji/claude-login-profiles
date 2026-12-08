@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — 2026-12-08
+
+- New icon showing two accounts with a switch arrow.
+- Rewritten Marketplace description and listing page.
+- Add a full documentation site: https://www.theani.me/work/claude-account-switcher/docs
+
 ## 0.2.1 — 2026-12-04
 
 - Add an original icon and a Marketplace listing with screenshots, quick-start instructions, and searchable account-switching terminology.
