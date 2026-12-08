@@ -32,7 +32,7 @@ async function run(input) {
       cwd: session.cwd || input.cwd, modified: session.lastModified
     }));
   }
-  if (input.action !== 'fork' || !path.isAbsolute(input.targetDirectory || '')) { throw new Error('Invalid session request.'); }
+  if (!['fork', 'after-limit'].includes(input.action) || !path.isAbsolute(input.targetDirectory || '')) { throw new Error('Invalid session request.'); }
   const source = input.source;
   const located = await findTranscript(source.id);
   if (located.stat.size > 100 * 1024 * 1024) { throw new Error('This conversation is too large to copy automatically.'); }
@@ -42,8 +42,22 @@ async function run(input) {
   try { entries = text.split('\n').filter(Boolean).map(line => JSON.parse(line)); }
   catch { throw new Error('This conversation contains an incomplete saved message. Finish the current turn and try again.'); }
   const messages = entries.filter(entry => !entry.isSidechain && ['user', 'assistant'].includes(entry.type));
-  const last = messages.at(-1);
-  if (!last || last.type !== 'assistant' || !['end_turn', 'stop_sequence'].includes(last.message?.stop_reason)) {
+  let last = messages.at(-1);
+  let prompt;
+  if (input.action === 'after-limit') {
+    // Copy up to just before the request that hit the limit, and hand that request back.
+    const visible = messages.filter(entry => !entry.isMeta);
+    const index = visible.findLastIndex(entry => entry.isApiErrorMessage && entry.error === 'rate_limit');
+    const failed = visible[index - 1];
+    if (index < 1 || failed?.type !== 'user') { throw new Error('Could not find the message that hit the limit.'); }
+    const content = failed.message?.content;
+    const resumed = Array.isArray(content) && content.some(block => block?.type === 'tool_result');
+    prompt = resumed ? 'Continue from where you left off.'
+      : typeof content === 'string' ? content
+        : Array.isArray(content) ? content.filter(block => block?.type === 'text').map(block => block.text).join('\n') : '';
+    last = resumed ? failed : visible[index - 2];
+    if (!last) { return { id: null, title: clean(source.title), cwd: source.cwd, prompt }; }
+  } else if (!last || last.type !== 'assistant' || !['end_turn', 'stop_sequence'].includes(last.message?.stop_reason)) {
     throw new Error('Wait for Claude to finish its reply before continuing this chat with another account.');
   }
   const after = await fs.stat(located.file);
@@ -69,7 +83,7 @@ async function run(input) {
       }
     }
   });
-  return { id: result.sessionId, title, cwd: source.cwd };
+  return { id: result.sessionId, title, cwd: source.cwd, prompt };
 }
 
 let data = '';

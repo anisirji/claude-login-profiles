@@ -27,6 +27,13 @@ export function listSessions(override: string | null, cwd: string): Promise<Sess
   return request(override, { action: 'list', cwd });
 }
 
+export interface LimitResume { id: string | null; title: string; cwd: string; prompt: string }
+
+// Copies a chat up to the request that hit a usage limit and returns that request to resend.
+export function resumeAfterLimit(override: string | null, source: SessionInfo, targetDirectory: string): Promise<LimitResume> {
+  return request(override, { action: 'after-limit', source, targetDirectory });
+}
+
 export function continueSession(override: string | null, source: SessionInfo, targetDirectory: string): Promise<ForkResult> {
   return request(override, { action: 'fork', source, targetDirectory });
 }
