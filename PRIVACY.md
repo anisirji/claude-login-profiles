@@ -1,6 +1,6 @@
 # Privacy and local storage
 
-Claude Code Account Switcher by Aniket has no developer-operated backend, analytics, or telemetry service. It stores account names, configuration-directory paths, last reported account emails, and recent-chat metadata in local VS Code extension state. This state is not opted into VS Code Settings Sync.
+Claude Code Account Switcher by Aniket has no developer-operated backend, analytics, or telemetry service. It stores account names, configuration-directory paths, last reported account emails, and recent-chat metadata in local VS Code extension state, with a copy of the account list in `~/.claude-profiles/accounts.json` and `~/.codex-profiles/accounts.json` (readable only by your user) so accounts survive a reinstall. This state is not opted into VS Code Settings Sync.
 
 ## Authentication
 

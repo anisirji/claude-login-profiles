@@ -9,7 +9,8 @@ import { codexLimit, formatReset, LimitInfo, nextAvailable, readTail } from './l
 import { confirmSwitch } from './auto-switch';
 import { Profile, validateName } from './profiles';
 import { codexDefaultDirectory, codexOverride, codexSignIn, codexStatus, selectedCodexProfile,
-  wrapperName, wrapperScript } from './codex';
+  wrapperName, wrapperScript, emailFromAuth } from './codex';
+import { durableProfiles, discoverFolders, exists, FoundLogin } from './registry';
 
 const stateKey = 'codexProfiles.v1';
 const originalKey = 'codexOriginalExecutable.v1';
@@ -25,8 +26,8 @@ export async function activateCodex(context: vscode.ExtensionContext): Promise<v
     const value: unknown = panelSetting().get('cliExecutable');
     return typeof value === 'string' && value.trim() ? value : undefined;
   };
-  const read = () => context.globalState.get<Profile[]>(stateKey, []);
-  const save = (profiles: Profile[]) => context.globalState.update(stateKey, profiles);
+  const list = durableProfiles(context.globalState, stateKey, path.join(home, '.codex-profiles', 'accounts.json'));
+  const { read, save } = list;
   const selected = () => selectedCodexProfile(executableSetting(), read());
   const patch = async (id: string, values: Partial<Profile>) => {
     await save(read().map(profile => profile.id === id ? { ...profile, ...values } : profile));
@@ -51,10 +52,15 @@ export async function activateCodex(context: vscode.ExtensionContext): Promise<v
   if (!vscode.extensions.getExtension(codexExtensionId) && !await findExecutable('codex', home)) { return; }
 
   // The existing Codex login becomes Default as-is, so installing never forces a new sign-in.
-  if (!read().length) {
-    await save([{ id: 'default', name: 'Default', directory: codexDefaultDirectory(inherited, home),
-      configDirOverride: inherited && path.isAbsolute(inherited) ? inherited : null }]);
+  // Account folders on disk are listed too, so a reinstall never loses an account.
+  const authEmail = async (folder: string) => emailFromAuth(await fs.readFile(path.join(folder, 'auth.json'), 'utf8').catch(() => ''));
+  const found: FoundLogin[] = [{ id: 'default', name: 'Default', directory: codexDefaultDirectory(inherited, home),
+    configDirOverride: inherited && path.isAbsolute(inherited) ? inherited : null,
+    email: await authEmail(codexDefaultDirectory(inherited, home)) }];
+  for (const folder of await discoverFolders(path.join(home, '.codex-profiles'), folder => exists(path.join(folder, 'auth.json')))) {
+    found.push({ directory: folder, configDirOverride: folder, email: await authEmail(folder) });
   }
+  await list.restore(found);
 
   const limits = () => Object.fromEntries(Object.entries(context.globalState.get<Record<string, LimitInfo>>(limitsKey, {}))
     .filter(([, info]) => info.until > Date.now()));
@@ -216,6 +222,7 @@ export async function activateCodex(context: vscode.ExtensionContext): Promise<v
     const invalid = validateName(name, read());
     if (invalid) { throw new Error(invalid); }
     const profile: Profile = { id, name: name.trim(), directory: target, configDirOverride: target };
+    list.unhide(target);
     await save([...read(), profile]);
     refresh();
     if (useExisting) { await probe(profile, true); return; }
@@ -225,6 +232,7 @@ export async function activateCodex(context: vscode.ExtensionContext): Promise<v
   const removeProfile = async (profile: Profile) => {
     if (profile.id === 'default') { throw new Error('The original Default account can be renamed, but its entry is kept for recovery.'); }
     if (profile.id === selected()?.id) { throw new Error('Switch to another Codex account before removing this one.'); }
+    list.hide(profile.directory);
     await save(read().filter(item => item.id !== profile.id));
     accounts.delete(profile.id);
     refresh();

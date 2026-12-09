@@ -9,7 +9,7 @@ The extension is published on the Marketplace as `anisirji.claude-login-profiles
 3. Open the Marketplace publisher-management page and upload the newest `claude-login-profiles-<version>.vsix` as a VS Code extension.
 4. Check the generated listing's icon, description, screenshots, links, Preview status, and release notes. Keep the independent-project disclosure visible.
 
-The existing extension ID is `<publisher>.claude-login-profiles`. Changing the publisher creates a different extension identity in VS Code, including separate extension state. Existing Claude login directories remain on disk and can be restored with Use Existing Login Folder (Advanced). Keep the old local installation until the published identity is set up.
+The existing extension ID is `<publisher>.claude-login-profiles`. Changing the publisher creates a different extension identity in VS Code, including separate extension state. Existing Claude login directories remain on disk. Since 0.4.1 the account list is also kept in `~/.claude-profiles/accounts.json`, and folders on disk are recovered automatically on startup. Keep the old local installation until the published identity is set up.
 
 ## Search metadata
 

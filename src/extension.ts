@@ -13,6 +13,7 @@ import { claudeLimit, formatReset, LimitInfo, nextAvailable, readTail } from './
 import { confirmSwitch } from './auto-switch';
 import { Profile, EnvEntry, validateName, withProfileEnvironment, configuredDirectory,
   configuredOverride, profileOverride, credentialOverrides, supportsLiveRefresh } from './profiles';
+import { durableProfiles, discoverFolders, exists, claudeEmail, FoundLogin } from './registry';
 
 const stateKey = 'profiles.v1';
 const previousKey = 'previousProfileId.v1';
@@ -25,15 +26,27 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const environment = () => config().get<EnvEntry[]>('environmentVariables', []);
   const directory = () => configuredDirectory(environment(), process.env.CLAUDE_CONFIG_DIR, home);
   const activeOverride = () => configuredOverride(environment(), process.env.CLAUDE_CONFIG_DIR);
-  const read = () => context.globalState.get<Profile[]>(stateKey, []);
-  const save = (profiles: Profile[]) => context.globalState.update(stateKey, profiles);
+  const list = durableProfiles(context.globalState, stateKey, path.join(home, '.claude-profiles', 'accounts.json'));
+  const { read, save } = list;
   const selected = () => read().find(profile => profileOverride(profile, home) === activeOverride());
   const patch = async (id: string, values: Partial<Profile>) => {
     await save(read().map(profile => profile.id === id ? { ...profile, ...values } : profile));
   };
-  if (!read().length) {
-    await save([{ id: 'default', name: 'Default', directory: directory(), configDirOverride: activeOverride() }]);
-  } else if (read().some(profile => profile.configDirOverride === undefined)) {
+  // The current login stays Default. The original ~/.claude login and every profile folder on
+  // disk are listed too, so accounts saved by an earlier install or extension ID come back.
+  const original = path.join(home, '.claude');
+  const found: FoundLogin[] = [{ id: 'default', name: 'Default', directory: directory(), configDirOverride: activeOverride(),
+    email: await claudeEmail(activeOverride() === null ? path.join(home, '.claude.json') : path.join(directory(), '.claude.json')) }];
+  if (await exists(original)) {
+    found.push({ id: 'default', name: 'Original login', directory: original, configDirOverride: null,
+      email: await claudeEmail(path.join(home, '.claude.json')) });
+  }
+  for (const folder of await discoverFolders(path.join(home, '.claude-profiles'),
+    folder => exists(path.join(folder, '.claude.json')))) {
+    found.push({ directory: folder, configDirOverride: folder, email: await claudeEmail(path.join(folder, '.claude.json')) });
+  }
+  await list.restore(found);
+  if (read().some(profile => profile.configDirOverride === undefined)) {
     await save(read().map(profile => ({ ...profile, configDirOverride: profileOverride(profile, home) })));
   }
 
@@ -265,6 +278,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const invalid = validateName(name, read());
     if (invalid) { throw new Error(invalid); }
     const profile: Profile = { id, name: name.trim(), directory: target, configDirOverride: target };
+    list.unhide(target);
     await save([...read(), profile]);
     refresh();
     if (useExisting) { await probe(profile, true); return; }
@@ -275,6 +289,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const removeProfile = async (profile: Profile) => {
     if (profile.id === 'default') { throw new Error('The original Default account can be renamed, but its entry is kept for recovery.'); }
     if (profile.id === selected()?.id) { throw new Error('Switch to another account before removing this one.'); }
+    list.hide(profile.directory);
     await save(read().filter(item => item.id !== profile.id));
     accounts.delete(profile.id);
     refresh();

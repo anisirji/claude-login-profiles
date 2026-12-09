@@ -99,7 +99,7 @@ The same switcher works for OpenAI Codex. A second status bar item, **Codex: <ac
 
 ## Privacy
 
-There is no developer-run backend, analytics, or telemetry. Names, folder paths, the last email each account reported, and recent-chat details are kept in local VS Code extension state. For Codex, it reads only the email claim of the locally stored sign-in to label accounts. It does not read Claude credential files, export tokens, or copy credentials between accounts. Claude's own network activity and privacy policy still apply. Continuing a chat copies that transcript into the destination account's local folder, so choose the destination carefully for private conversations. Read the full [privacy details](https://github.com/anisirji/claude-login-profiles/blob/main/PRIVACY.md).
+There is no developer-run backend, analytics, or telemetry. Names, folder paths, the last email each account reported, and recent-chat details are kept in local VS Code extension state and in `~/.claude-profiles/accounts.json` (`~/.codex-profiles/accounts.json` for Codex), so accounts survive a reinstall. For Codex, it reads only the email claim of the locally stored sign-in to label accounts. It does not read Claude credential files, export tokens, or copy credentials between accounts. Claude's own network activity and privacy policy still apply. Continuing a chat copies that transcript into the destination account's local folder, so choose the destination carefully for private conversations. Read the full [privacy details](https://github.com/anisirji/claude-login-profiles/blob/main/PRIVACY.md).
 
 ## Requirements and limits
 

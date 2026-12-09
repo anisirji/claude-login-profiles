@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — 2026-12-09
+
+- Accounts now survive reinstalling or updating the extension. The account list is also saved in `~/.claude-profiles/accounts.json` (and `~/.codex-profiles/accounts.json`), because VS Code erases an extension's own storage on uninstall.
+- On startup, accounts that a previous install forgot are recovered: the original `~/.claude` login and every login folder in `~/.claude-profiles` or `~/.codex-profiles` are listed again, with no new sign-in.
+- Login folders and chats were never deleted, and still never are. Remove from List only hides an account, and it stays hidden after a reinstall.
+
 ## 0.4.0 — 2026-12-08
 
 - Auto switch: when a Claude account hits its 5-hour or weekly limit, continue the chat on the next available account with the failed message ready to resend.
