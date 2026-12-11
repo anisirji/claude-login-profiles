@@ -69,7 +69,7 @@ test('account menu resumes chats, toggles accounts, reconnects Default, and mana
   await call('switch','work');assert.equal(lastOpen().args[0],b.id,'switch resumes target account chat');
   assert.equal(state.get('previousProfileId.v1'),'default');
   assert.equal(environment.find(entry=>entry.name==='KEEP').value,'preserved');
-  await call('previous');assert.equal(lastOpen().args[0],a.id);
+  await call('previous');assert.equal(lastOpen().args[0],b.id,'switching back continues the chat you are in, not a new or other chat');
   assert.ok(!environment.some(entry=>entry.name==='CLAUDE_CONFIG_DIR'),'Default override remains unset');
   await call('terminal','default');assert.equal(terminals[0].env.CLAUDE_CONFIG_DIR,null);
   await call('continue',{sourceProfileId:'default',sessionId:a.id,targetProfileId:'work'});

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — 2026-12-11
+
+- All accounts now share one chat history. Chats and file checkpoints (`projects`, `file-history`) live in the original `~/.claude` and every account folder links to them, so switching accounts, adding an account, or reinstalling never hides a chat. Logins and settings stay separate per account.
+- Existing accounts are merged automatically on startup. Each account's old folder is kept as `projects.pre-share`; nothing is deleted or overwritten.
+
 ## 0.4.1 — 2026-12-09
 
 - Accounts now survive reinstalling or updating the extension. The account list is also saved in `~/.claude-profiles/accounts.json` (and `~/.codex-profiles/accounts.json`), because VS Code erases an extension's own storage on uninstall.

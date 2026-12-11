@@ -2,7 +2,7 @@
   "name": "claude-login-profiles",
   "displayName": "Claude Code Account Switcher by Aniket",
   "description": "Switch between multiple Claude Code and Codex accounts in VS Code, keep saved logins, resume recent chats, and continue a conversation under another account.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "anisirji",
   "license": "MIT",
   "engines": {

@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { signIn } from './login';
 import { findExecutable } from './executables';
 import { activateCodex } from './codex-panel';
+import { shareHistory } from './shared-history';
 import { accountStatus, AccountStatus, healthLabel } from './accounts';
 import { listSessions, continueSession, resumeAfterLimit, SessionInfo } from './sessions';
 import { claudeLimit, formatReset, LimitInfo, nextAvailable, readTail } from './limits';
@@ -46,6 +47,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     found.push({ directory: folder, configDirOverride: folder, email: await claudeEmail(path.join(folder, '.claude.json')) });
   }
   await list.restore(found);
+  // One person, one history: every account (including hidden or recovered ones) reads and writes the same chats.
+  for (const folder of new Set([...read().map(profile => profile.directory), ...found.map(login => login.directory)])) {
+    await shareHistory(folder, home).catch(() => { });
+  }
   if (read().some(profile => profile.configDirOverride === undefined)) {
     await save(read().map(profile => ({ ...profile, configDirOverride: profileOverride(profile, home) })));
   }
@@ -188,7 +193,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
           || (!owner?.sessionId && session.title === tab.label)) { matches.push({ profile, session }); }
       }
     }
-    return matches.length === 1 ? matches[0] : undefined;
+    // History is shared, so the same chat is listed under every account: count it once.
+    const unique = matches.filter((match, index) => matches.findIndex(other => other.session.id === match.session.id) === index);
+    return unique.length === 1 ? unique[0] : undefined;
   };
   const rememberCurrentChat = async () => {
     const current = await findCurrentChat();
@@ -208,7 +215,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     switching = true;
     refresh();
     try {
-      await rememberCurrentChat();
+      const current = await findCurrentChat();
+      if (current) { await remember(current.profile, current.session); }
       if (!await ensureLogin(profile)) { return; }
       await official.activate();
       await fs.mkdir(profile.directory, { recursive: true, mode: 0o700 });
@@ -222,7 +230,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       const saved = read().find(item => item.id === profile.id)?.lastSession;
       const remembered = sessions.find(session => session.id === saved?.id);
       const latest = sessions[0];
-      const session = fresh ? requestedSession : (remembered && (saved?.seenAt ?? 0) >= (latest?.modified ?? 0) ? remembered : latest);
+      // Switching accounts continues the chat you are in; every account can read it.
+      const session = fresh ? requestedSession : current?.session ?? (remembered && (saved?.seenAt ?? 0) >= (latest?.modified ?? 0) ? remembered : latest);
       if (supportsLiveRefresh(official.packageJSON.version ?? '')) {
         await delay(1250);
         try {
@@ -278,6 +287,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     const invalid = validateName(name, read());
     if (invalid) { throw new Error(invalid); }
     const profile: Profile = { id, name: name.trim(), directory: target, configDirOverride: target };
+    await shareHistory(target, home).catch(() => { });
     list.unhide(target);
     await save([...read(), profile]);
     refresh();
